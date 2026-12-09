@@ -37,6 +37,10 @@
                data-task="@entry.Task.Id" style="grid-row: @row / span @entry.Blocks"
                title="@entry.Task.Name">
                 <strong>@entry.Task.Name</strong>
+                @if (entry.Task.IsRoutine)
+                {
+                    <span>Routine</span>
+                }
                 <span class="schedule-task-time">@entry.Start.ToString("h:mm tt")–@end.ToString("h:mm tt")</span>
                 @if (entry.RedZone)
                 {

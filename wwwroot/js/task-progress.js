@@ -21,14 +21,16 @@ if (taskGrid) {
                 const statusTag = card.querySelector("[data-task-status]");
                 statusTag.textContent = task.status;
                 statusTag.dataset.taskStatus = task.status;
-                card.querySelector("[data-slack-used]").textContent = `${task.slackUsedPercent}%`;
                 const meter = card.querySelector("meter");
-                meter.value = task.slackUsedPercent;
-                meter.dataset.slackBand = Math.min(3, Math.floor(task.slackUsedPercent / 25));
+                if (meter) {
+                    card.querySelector("[data-slack-used]").textContent = `${task.slackUsedPercent}%`;
+                    meter.value = task.slackUsedPercent;
+                    meter.dataset.slackBand = Math.min(3, Math.floor(task.slackUsedPercent / 25));
+                }
                 const dialog = document.getElementById(card.dataset.open);
                 dialog.querySelector("[data-task-status]").textContent = task.status;
                 const done = dialog.querySelector("[data-mark-done]");
-                if (done) done.hidden = task.status === "Done";
+                if (done) done.hidden = !task.canComplete || task.status === "Done";
             }
         } catch {
             // Keep the current values and retry on the next update.

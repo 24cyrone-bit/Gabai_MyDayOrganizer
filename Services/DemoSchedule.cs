@@ -7,11 +7,11 @@ public record DemoActivity(string Name, DateTime At, DateTime? PreviousStart, Da
 
 public record DemoSchedule(ScheduleItem Plan, IReadOnlySet<ObjectId> Finished, IReadOnlyList<DemoActivity> Activity)
 {
-    public static DemoSchedule Replay(IReadOnlyList<TaskItem> tasks, DateTime now, TimeSpan wake, int focusOffset)
+    public static DemoSchedule Replay(IReadOnlyList<TaskItem> tasks, DateTime now, TimeSpan wake, int focusOffset, DateOnly? selectedDate = null)
     {
         var finished = new HashSet<ObjectId>();
         var activity = new List<DemoActivity>();
-        var remaining = tasks.Where(task => !task.IsDone).ToDictionary(task => task.Id);
+        var remaining = tasks.Where(task => task.IsRoutine || !task.IsDone).ToDictionary(task => task.Id);
         var previous = new Dictionary<ObjectId, DateTime>();
         ScheduledTask? running = null;
         ScheduleItem plan = new([], [], focusOffset);
@@ -28,9 +28,9 @@ public record DemoSchedule(ScheduleItem Plan, IReadOnlySet<ObjectId> Finished, I
                 running = null;
             }
 
-            plan = ScheduleService.Plan(remaining.Values, tick, wake, focusOffset, running);
+            plan = ScheduleService.Plan(remaining.Values, tick, wake, focusOffset, running, selectedDate: selectedDate);
             var placements = plan.Days.SelectMany(day => day.Tasks)
-                .Where(task => remaining.ContainsKey(task.Task.Id))
+                .Where(task => !task.Task.IsRoutine && remaining.ContainsKey(task.Task.Id))
                 .ToDictionary(task => task.Task.Id);
 
             foreach (var (id, placement) in placements)

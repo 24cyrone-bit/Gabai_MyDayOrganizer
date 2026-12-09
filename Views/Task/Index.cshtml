@@ -43,12 +43,15 @@ else
                     <span>@task.Difficulty</span>
                     <span data-task-status="@task.Status">@task.Status</span>
                 </div>
+                @if (task.RoutineSchedule is null)
+                {
                 <div class="task-card-slack">
                     <div><span>Slack used</span><strong data-slack-used>@(task.SlackUsedPercent)%</strong></div>
                     <meter min="0" max="100" data-slack-band="@Math.Min(3, task.SlackUsedPercent / 25)" value="@task.SlackUsedPercent" aria-label="Deadline slack used"></meter>
                 </div>
+                }
                 <span class="task-card-footer">
-                    <span><span aria-hidden="true">&#9719;</span> Due @task.Deadline.ToString("MMM d, h:mm tt")</span>
+                    <span><span aria-hidden="true">&#9719;</span> @(task.RoutineSchedule ?? $"Due {task.Deadline:MMM d, h:mm tt}")</span>
                     <span aria-hidden="true">&rarr;</span>
                 </span>
             </article>
@@ -67,7 +70,14 @@ else
                 </div>
 
                 <dl class="task-details">
-                    <dt>Deadline</dt><dd>@task.Deadline.ToString("MMM d, yyyy h:mm tt")</dd>
+                    @if (task.RoutineSchedule is string routine)
+                    {
+                        <dt>Repeats</dt><dd>@routine</dd>
+                    }
+                    else
+                    {
+                        <dt>Deadline</dt><dd>@task.Deadline.ToString("MMM d, yyyy h:mm tt")</dd>
+                    }
                     <dt>Duration</dt><dd>@Math.Ceiling(task.Duration.TotalMinutes) min</dd>
                     <dt>Difficulty</dt><dd>@task.Difficulty</dd>
                     <dt>Status</dt><dd data-task-status>@task.Status</dd>
@@ -84,11 +94,11 @@ else
                     <a class="task-action task-action-edit" asp-action="Edit" asp-route-id="@task.Id">
                         <span aria-hidden="true">&#9998;</span> Edit
                     </a>
-                    @if (!task.IsDone)
+                    @if (task.RoutineSchedule is not null || !task.IsDone)
                     {
-                        <form method="post" asp-action="MarkDone" asp-route-id="@task.Id" data-mark-done hidden="@(task.Status == "Done")">
+                        <form method="post" asp-action="MarkDone" asp-route-id="@task.Id" data-mark-done hidden="@(!task.CanComplete || task.Status == "Done")">
                             <span class="task-action task-action-done" role="button" tabindex="0" data-submit-task>
-                                <span aria-hidden="true">&#10003;</span> Mark as done
+                                <span aria-hidden="true">&#10003;</span> @(task.RoutineSchedule is null ? "Mark as done" : "Mark today as done")
                             </span>
                         </form>
                     }

@@ -11,6 +11,8 @@ public class TaskItemViewModel
     public TimeSpan Duration { get; set; }
     public string Priority { get; set; } = "";
     public DateTime Deadline { get; set; }
+    public string? RoutineSchedule { get; init; }
+    public bool CanComplete { get; init; }
 
 }
 }

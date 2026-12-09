@@ -16,6 +16,9 @@ public class ScheduleController(IScheduleService scheduleService, ITaskService t
         DateOnly? date = null, bool timeline = false, string? taskId = null,
         CancellationToken cancellationToken = default)
     {
+        if (date == DateOnly.MinValue || date == DateOnly.MaxValue)
+            return BadRequest();
+
         if (!TimeSpan.TryParseExact(workStart, @"hh\:mm", CultureInfo.InvariantCulture, out var start)
             || start.TotalMinutes % 15 != 0)
             start = TimeSpan.FromHours(8);
@@ -26,13 +29,13 @@ public class ScheduleController(IScheduleService scheduleService, ITaskService t
         {
             var hours = DemoClock.GetHours(Request);
             var tasks = await taskService.GetAllAsync(cancellationToken);
-            var replay = DemoSchedule.Replay(tasks, now, hours.Wake, hours.FocusOffset);
+            var replay = DemoSchedule.Replay(tasks, now, hours.Wake, hours.FocusOffset, date);
             return Display(replay.Plan, hours.Wake, SelectDate(replay.Plan, hours.Wake, now, date, taskId),
                 timeline, now, replay.Activity);
         }
 
         var plan = await scheduleService.GetScheduleAsync(
-            start, Math.Clamp(preferredOffset, 0, 48), now, cancellationToken);
+            start, Math.Clamp(preferredOffset, 0, 48), now, cancellationToken, date);
         return Display(plan, start, SelectDate(plan, start, now, date, taskId), timeline);
     }
 

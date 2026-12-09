@@ -13,6 +13,9 @@
 <label asp-for="Note">Note (optional)</label>
 <textarea asp-for="Note" maxlength="1000" rows="3"></textarea>
 
+<label asp-for="Kind">Task type</label>
+<select asp-for="Kind" asp-items="Html.GetEnumSelectList<TaskKind>()" data-task-kind></select>
+
 <label asp-for="Difficulty">Difficulty</label>
 <select asp-for="Difficulty" asp-items="Html.GetEnumSelectList<TaskDifficulty>()"></select>
 
@@ -23,6 +26,7 @@
 <label asp-for="Priority">Priority</label>
 <select asp-for="Priority" asp-items="Html.GetEnumSelectList<TaskPriority>()"></select>
 
+<div data-flexible-fields hidden="@(Model.Kind == TaskKind.Routine)">
 <label asp-for="DeadlineDate">Deadline date</label>
 <input asp-for="DeadlineDate" type="date" min="@minimumDeadline" required />
 
@@ -35,3 +39,42 @@
         <option value="@time.ToString("HH:mm")" selected="@(time == Model.DeadlineTime)">@time.ToString("h:mm tt")</option>
     }
 </select>
+</div>
+
+<div data-routine-fields hidden="@(Model.Kind != TaskKind.Routine)">
+    <label asp-for="RoutineTime">Fixed start time</label>
+    <select asp-for="RoutineTime">
+        <option value="">Choose a time</option>
+        @for (var slot = 0; slot < 96; slot++)
+        {
+            var time = TimeOnly.MinValue.AddMinutes(slot * 15);
+            <option value="@time.ToString("HH:mm")" selected="@(time == Model.RoutineTime)">@time.ToString("h:mm tt")</option>
+        }
+    </select>
+    <fieldset class="routine-days">
+        <legend>Repeat on</legend>
+        @foreach (var day in Enum.GetValues<DayOfWeek>().OrderBy(day => ((int)day + 6) % 7))
+        {
+            <label><input type="checkbox" name="@Html.NameFor(input => input.RoutineDays)" value="@day" checked="@Model.RoutineDays.Contains(day)" /> @day</label>
+        }
+    </fieldset>
+</div>
+
+<script>
+    (() => {
+        const form = document.currentScript.closest("form");
+        const kind = form.querySelector("[data-task-kind]");
+        const flexible = form.querySelector("[data-flexible-fields]");
+        const routine = form.querySelector("[data-routine-fields]");
+        function update() {
+            const isRoutine = kind.value === "@((int)TaskKind.Routine)";
+            flexible.hidden = isRoutine;
+            routine.hidden = !isRoutine;
+            for (const section of [flexible, routine]) {
+                for (const field of section.querySelectorAll("input, select")) field.disabled = section.hidden;
+            }
+        }
+        kind.addEventListener("change", update);
+        update();
+    })();
+</script>

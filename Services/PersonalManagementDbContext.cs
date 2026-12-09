@@ -12,10 +12,6 @@ namespace PersonalManagement.Services
         public PersonalManagementDbContext(DbContextOptions<PersonalManagementDbContext> options)
             : base(options)
         {
-            // A local standalone MongoDB has no replica set, so EF's automatic
-            // transactions would fail on SaveChanges. Turn them off.
-            // (Safe to remove if you use Atlas or a local replica set.)
-
         }
 
       protected override void OnModelCreating(ModelBuilder modelBuilder)

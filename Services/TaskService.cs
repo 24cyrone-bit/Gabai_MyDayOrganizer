@@ -60,6 +60,9 @@ namespace PersonalManagement.Services
                 .Set(item => item.Difficulty, task.Difficulty)
                 .Set(item => item.Duration, task.Duration)
                 .Set(item => item.Priority, task.Priority)
+                .Set(item => item.Kind, task.Kind)
+                .Set(item => item.RoutineStartMinutes, task.RoutineStartMinutes)
+                .Set(item => item.RoutineDays, task.RoutineDays)
                 .Set(item => item.Deadline, task.Deadline);
 
             var result = await Tasks.UpdateOneAsync(OwnedTask(task.Id), updates,
@@ -69,8 +72,22 @@ namespace PersonalManagement.Services
 
         public async Task<bool> MarkDoneAsync(ObjectId id, CancellationToken cancellationToken)
         {
-            var update = Builders<TaskItem>.Update.Set(task => task.IsDone, true);
-            var result = await Tasks.UpdateOneAsync(OwnedTask(id), update,
+            var task = await FindAsync(id, cancellationToken);
+            if (task is null)
+                return false;
+
+            var filter = Builders<TaskItem>.Filter;
+            if (task.IsRoutine)
+            {
+                var now = DemoClock.Now(Session);
+                var occurrence = OwnedTask(id) & filter.Eq(item => item.Kind, TaskKind.Routine)
+                    & filter.AnyEq(item => item.RoutineDays, now.DayOfWeek);
+                var completed = Builders<TaskItem>.Update.AddToSet(item => item.CompletedRoutineDates, TaskItem.RoutineDateKey(now));
+                return (await Tasks.UpdateOneAsync(occurrence, completed, cancellationToken: cancellationToken)).MatchedCount != 0;
+            }
+
+            var update = Builders<TaskItem>.Update.Set(item => item.IsDone, true);
+            var result = await Tasks.UpdateOneAsync(OwnedTask(id) & filter.Ne(item => item.Kind, TaskKind.Routine), update,
                 cancellationToken: cancellationToken);
             return result.MatchedCount != 0;
         }

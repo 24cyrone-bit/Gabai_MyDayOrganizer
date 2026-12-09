@@ -206,6 +206,8 @@ body.app {
 .task-details dd { margin: 0; font-weight: 600; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1.5rem; }
 .task-editor { max-width: 34rem; }
+.routine-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .3rem; }
+.routine-days label input[type="checkbox"] { width: auto; margin: 0 .3rem 0 0; }
 .task-dialog label, .task-editor label { display: block; font-weight: 600; margin-bottom: .3rem; }
 .task-dialog input, .task-dialog select, .task-editor input, .task-editor select {
     display: block;

@@ -25,7 +25,7 @@ namespace PersonalManagement.Controllers
             return Json(new
             {
                 demoTime,
-                tasks = page.Tasks.Select(task => new { task.Id, task.Status, task.SlackUsedPercent })
+                tasks = page.Tasks.Select(task => new { task.Id, task.Status, task.SlackUsedPercent, task.CanComplete })
             });
         }
 
@@ -34,7 +34,7 @@ namespace PersonalManagement.Controllers
         public async Task<IActionResult> AddTask(AddTaskInput input, CancellationToken cancellationToken)
         {
             // Check that the combined deadline date and time are in the future.
-            if (input.DeadlineDate is DateOnly date && input.DeadlineTime is TimeOnly time
+            if (input.Kind == TaskKind.Flexible && input.DeadlineDate is DateOnly date && input.DeadlineTime is TimeOnly time
                 && date.ToDateTime(time) <= DemoClock.Now(HttpContext.Session))
                 ModelState.AddModelError("Input.DeadlineTime", "Choose a deadline in the future.");
 
@@ -69,9 +69,12 @@ namespace PersonalManagement.Controllers
                     // Round stored durations up to whole minutes for the form.
                     DurationMinutes = (int)Math.Ceiling(task.Duration.TotalMinutes),
                     Priority = task.Priority,
-                    DeadlineDate = DateOnly.FromDateTime(deadline),
+                    Kind = task.Kind,
+                    RoutineTime = task.IsRoutine ? TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(task.RoutineStartMinutes)) : null,
+                    RoutineDays = task.RoutineDays,
+                    DeadlineDate = task.IsRoutine ? null : DateOnly.FromDateTime(deadline),
                     // Ask for a new time when an older deadline falls between quarter-hour slots.
-                    DeadlineTime = deadline.TimeOfDay.Ticks % TimeSpan.FromMinutes(15).Ticks == 0
+                    DeadlineTime = !task.IsRoutine && deadline.TimeOfDay.Ticks % TimeSpan.FromMinutes(15).Ticks == 0
                         ? TimeOnly.FromDateTime(deadline)
                         : null
                 }
@@ -132,8 +135,12 @@ namespace PersonalManagement.Controllers
             // Convert the entered minutes to the stored duration.
             Duration = TimeSpan.FromMinutes(input.DurationMinutes!.Value),
             Priority = input.Priority,
+            Kind = input.Kind,
+            RoutineStartMinutes = input.RoutineTime is TimeOnly start ? (int)start.ToTimeSpan().TotalMinutes : 0,
+            RoutineDays = input.Kind == TaskKind.Routine ? input.RoutineDays.Distinct().ToArray() : [],
             // Combine the local date and time and store the deadline in UTC.
-            Deadline = input.DeadlineDate!.Value.ToDateTime(input.DeadlineTime!.Value).ToUniversalTime()
+            Deadline = input.Kind == TaskKind.Routine ? DateTime.UnixEpoch
+                : input.DeadlineDate!.Value.ToDateTime(input.DeadlineTime!.Value).ToUniversalTime()
         };
 
         private async Task<TaskPageViewModel> BuildPageAsync(AddTaskInput input, CancellationToken cancellationToken)
@@ -155,7 +162,9 @@ namespace PersonalManagement.Controllers
                     // Calculate how much time remains after reserving the task duration.
                     var slack = ScheduleService.GetSlackFraction(task.Duration, deadline, now);
                     // Check completion first, then the deadline and urgency threshold.
-                    var status = task.IsDone || finished?.Contains(task.Id) == true ? "Done"
+                    var routineDone = task.IsRoutine && task.CompletedRoutineDates.Contains(TaskItem.RoutineDateKey(now));
+                    var status = task.IsRoutine ? routineDone ? "Done today" : "Routine"
+                        : task.IsDone || finished?.Contains(task.Id) == true ? "Done"
                         : deadline <= now ? "Missed"
                         : slack <= ScheduleService.UrgentSlackFraction ? "Urgent"
                         : "Required";
@@ -170,6 +179,10 @@ namespace PersonalManagement.Controllers
                         Duration = task.Duration,
                         Priority = task.Priority.ToString(),
                         Deadline = deadline,
+                        RoutineSchedule = task.IsRoutine
+                            ? $"{TimeOnly.FromTimeSpan(TimeSpan.FromMinutes(task.RoutineStartMinutes)):h:mm tt} · {string.Join(", ", task.RoutineDays.OrderBy(day => ((int)day + 6) % 7))}"
+                            : null,
+                        CanComplete = task.IsRoutine ? !routineDone && task.RoutineDays.Contains(now.DayOfWeek) : !task.IsDone,
                         Status = status,
                         // Show how much deadline slack has been used, filling the bar as time runs out.
                         SlackUsedPercent = status == "Done" ? 100 : (int)Math.Round((1 - slack) * 100)

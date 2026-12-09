@@ -6,5 +6,5 @@ public interface IScheduleService
 {
     Task<ScheduleItem> GetScheduleAsync(
         TimeSpan workStart, int preferredOffset, DateTime now,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken, DateOnly? selectedDate = null);
 }
