@@ -1,0 +1,22 @@
+@model SchedulePageViewModel
+@if (Model.Plan.Unscheduled.Count == 0)
+{
+    <p class="schedule-no-conflicts">No scheduling conflicts.</p>
+}
+else
+{
+    <ul class="schedule-review-list">
+        @foreach (var entry in Model.Plan.Unscheduled)
+        {
+            <li class="schedule-review-card">
+                <h3>@entry.Task.Name</h3>
+                <p>@entry.Reason</p>
+                <span class="schedule-review-meta">
+                    @Math.Ceiling(entry.Task.Duration.TotalMinutes) min · Due @entry.Task.Deadline.ToLocalTime().ToString("MMM d, h:mm tt")
+                </span>
+                <a class="btn btn-small btn-ghost" asp-controller="Task" asp-action="Edit" asp-route-id="@entry.Task.Id" asp-route-fromSchedule="true"
+                   aria-label="Edit @entry.Task.Name">Edit task</a>
+            </li>
+        }
+    </ul>
+}

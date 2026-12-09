@@ -1,0 +1,49 @@
+﻿@{
+    ViewData["Title"] = "Welcome";
+    ViewData["MainClass"] = "landing-main";
+}
+
+<section class="hero">
+    <div class="hero-copy">
+        <p class="hero-label">Schedule + tasks, one calm place</p>
+        <h1>Keep your day <span>in order.</span></h1>
+        <p>Plan your schedule and track your tasks in one place. Open Gabai, see what matters, get it done.</p>
+        <div class="hero-actions">
+            <a class="btn" asp-controller="Account" asp-action="SignUp">Sign up</a>
+            <a class="btn btn-ghost" asp-controller="Account" asp-action="Login">Log in</a>
+        </div>
+    </div>
+
+    <div class="preview-card" aria-label="Example daily plan">
+        <div class="preview-heading"><h2>Today’s plan</h2><span>2 of 5 done</span></div>
+        <progress value="2" max="5" aria-label="Example progress"></progress>
+        <ul class="preview-events">
+            <li><time>09:00</time><span>Team check-in</span><strong aria-label="Done">✓</strong></li>
+            <li><time>10:30</time><span>Focus time</span><strong>Now</strong></li>
+            <li><time>14:00</time><span>Review priorities</span><strong aria-label="Pending">○</strong></li>
+        </ul>
+        <h3>Tasks</h3>
+        <ul class="preview-tasks">
+            <li><span aria-hidden="true">□</span> Send project update</li>
+            <li><span aria-hidden="true">✓</span> <s>Book dentist</s></li>
+        </ul>
+    </div>
+</section>
+
+<section class="landing-features" aria-label="Gabai features">
+    <article>
+        <span aria-hidden="true">▦</span>
+        <h2>Plan your schedule</h2>
+        <p>Lay out meetings and focus time in 15-minute blocks.</p>
+    </article>
+    <article>
+        <span aria-hidden="true">☷</span>
+        <h2>Track your tasks</h2>
+        <p>Set priorities and check work off as you go.</p>
+    </article>
+    <article>
+        <span aria-hidden="true">◷</span>
+        <h2>Everything in one place</h2>
+        <p>See what’s next and what’s due in one view.</p>
+    </article>
+</section>

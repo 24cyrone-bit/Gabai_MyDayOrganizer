@@ -1,0 +1,17 @@
+@model TaskEditViewModel
+@{
+    ViewData["Title"] = "Edit task";
+    Layout = "_DashboardLayout";
+}
+
+<section class="card task-editor">
+    <h1>Edit task</h1>
+    <form method="post" asp-action="Edit" asp-route-id="@Model.Id" asp-route-fromSchedule="@Model.FromSchedule">
+        <partial name="_TaskFields" for="Input" />
+
+        <div class="dialog-actions">
+            <a class="btn btn-ghost" asp-controller="@(Model.FromSchedule ? "Schedule" : "Task")" asp-action="Index">Cancel</a>
+            <button type="submit" class="btn">Save changes</button>
+        </div>
+    </form>
+</section>

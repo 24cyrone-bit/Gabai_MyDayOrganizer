@@ -1,0 +1,27 @@
+@model SignUpViewModel
+@{
+    ViewData["Title"] = "Sign up";
+}
+
+<section class="account-shell">
+    <div class="account-form">
+        <h1>Create your account</h1>
+
+        <form asp-action="SignUp" method="post">
+            <div class="field">
+                <label asp-for="Username"></label>
+                <input asp-for="Username" autocomplete="username" maxlength="64" required autofocus />
+                <span asp-validation-for="Username" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" autocomplete="new-password" minlength="8" maxlength="128" required />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </div>
+
+            <button type="submit" class="btn btn-block">Sign up</button>
+        </form>
+        <a class="btn btn-ghost btn-block account-switch" asp-action="Login">Back to log in</a>
+    </div>
+</section>

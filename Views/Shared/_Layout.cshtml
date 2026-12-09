@@ -1,0 +1,30 @@
+@{ var isLanding = ViewData["MainClass"] as string == "landing-main"; }
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Gabai</title>
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="public @(isLanding ? "landing" : null)">
+    <header class="topbar">
+        @if (isLanding)
+        {
+            <a class="landing-brand" asp-controller="Home" asp-action="Index"><span aria-hidden="true">?</span> Gabai</a>
+            <nav class="landing-nav" aria-label="Account">
+                <a asp-controller="Account" asp-action="Login">Log in</a>
+                <a class="btn" asp-controller="Account" asp-action="SignUp">Sign up free</a>
+            </nav>
+        }
+        else
+        {
+            <a class="brand btn btn-ghost" asp-controller="Home" asp-action="Index">Gabai</a>
+        }
+    </header>
+
+    <main class="public-main @ViewData["MainClass"]">
+        @RenderBody()
+    </main>
+</body>
+</html>

@@ -1,0 +1,48 @@
+@model SchedulePageViewModel
+@{
+    var day = Model.Day;
+    var yesterday = Model.Date.AddDays(-1).ToString("yyyy-MM-dd");
+    var tomorrow = Model.Date.AddDays(1).ToString("yyyy-MM-dd");
+}
+
+<header class="schedule-day-header">
+    <nav class="schedule-day-nav" aria-label="Schedule date">
+        <a asp-action="Index" asp-route-date="@yesterday" aria-label="Previous day">&#8592;</a>
+        <h2 id="schedule-day-title">@Model.Date.ToString("ddd, MMM d, yyyy")</h2>
+        <a asp-action="Index" asp-route-date="@tomorrow" aria-label="Next day">&#8594;</a>
+    </nav>
+    <span class="schedule-legend">Focus Hours</span>
+</header>
+
+@if (day.Tasks.Count == 0)
+{
+    <p class="schedule-empty-day">No tasks scheduled for this day.</p>
+}
+<div class="schedule-scroll" tabindex="0" aria-label="Activities by time">
+    <div class="schedule-track">
+        @for (var hour = 0; hour < 16; hour++)
+        {
+            <time class="schedule-hour" style="grid-row: @(hour * 4 + 1) / span 4">
+                @day.Start.AddHours(hour).ToString("h:mm tt")
+            </time>
+        }
+        <div class="schedule-focus" aria-label="Focus Hours" style="grid-row: @(Model.Plan.PreferredOffset + 1) / span 16"></div>
+        @foreach (var entry in day.Tasks)
+        {
+            var row = (int)((entry.Start - day.Start).TotalMinutes / 15) + 1;
+            var end = entry.Start.AddMinutes(entry.Blocks * 15);
+            var inFocus = row - 1 >= Model.Plan.PreferredOffset && row - 1 + entry.Blocks <= Model.Plan.PreferredOffset + 16;
+            <a asp-controller="Task" asp-action="Edit" asp-route-id="@entry.Task.Id" asp-route-fromSchedule="true"
+               class="schedule-task @(inFocus ? "schedule-task-focus" : "") @(entry.RedZone ? "schedule-red" : "")"
+               data-task="@entry.Task.Id" style="grid-row: @row / span @entry.Blocks"
+               title="@entry.Task.Name">
+                <strong>@entry.Task.Name</strong>
+                <span class="schedule-task-time">@entry.Start.ToString("h:mm tt")–@end.ToString("h:mm tt")</span>
+                @if (entry.RedZone)
+                {
+                    <span class="schedule-urgent">Urgent</span>
+                }
+            </a>
+        }
+    </div>
+</div>

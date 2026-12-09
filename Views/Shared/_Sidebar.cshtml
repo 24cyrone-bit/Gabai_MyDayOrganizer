@@ -1,0 +1,34 @@
+@using PersonalManagement.Services
+@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+    string Active(string controller) => string.Equals(current, controller, StringComparison.OrdinalIgnoreCase) ? "active" : "";
+}
+
+<aside class="sidebar">
+    <a class="sidebar-brand sidebar-home" asp-controller="Schedule" asp-action="Index">Gabai</a>
+
+    <nav class="sidebar-nav">
+        <a class="@Active("Schedule")" asp-controller="Schedule" asp-action="Index">Schedule</a>
+        <a class="@Active("Task")" asp-controller="Task" asp-action="Index">Tasks</a>
+        <a class="@Active("Settings")" asp-controller="Settings" asp-action="Index">Settings</a>
+    </nav>
+    @if (AccountSession.TryGetUserId(Context.Session, out _) && Context.Session.GetString("AccountUsername") is string username)
+    {
+        <div class="sidebar-account">
+            <span class="sidebar-account-label">Signed in as</span>
+            <strong class="sidebar-username">@username</strong>
+            @if (DemoClock.IsDemo(Context.Session))
+            {
+                <span class="sidebar-account-label">Demo time</span>
+                <time id="demo-sidebar-time">@DemoClock.Now(Context.Session).ToString("MMM d, yyyy h:mm tt")</time>
+            }
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button type="submit" class="btn btn-small">Log out</button>
+            </form>
+        </div>
+    }
+    else
+    {
+        <a class="btn sidebar-login" asp-controller="Account" asp-action="Login">Log in</a>
+    }
+</aside>

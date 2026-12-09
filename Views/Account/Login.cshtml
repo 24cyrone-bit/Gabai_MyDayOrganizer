@@ -1,0 +1,35 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Log in";
+}
+
+<section class="account-shell">
+    <div class="account-form">
+        <h1>Log in</h1>
+
+        @if (TempData["AccountMessage"] is string message)
+        {
+            <p class="account-status" role="status">@message</p>
+        }
+
+        <form asp-action="Login" method="post">
+            <div asp-validation-summary="ModelOnly" class="field-error" role="alert"></div>
+
+            <div class="field">
+                <label asp-for="Username"></label>
+                <input asp-for="Username" autocomplete="username" required autofocus />
+                <span asp-validation-for="Username" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Password"></label>
+                <input asp-for="Password" autocomplete="current-password" required />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </div>
+
+            <button type="submit" class="btn btn-block">Log in</button>
+        </form>
+
+        <a class="btn btn-ghost btn-block account-switch" asp-action="SignUp">Create an account</a>
+    </div>
+</section>

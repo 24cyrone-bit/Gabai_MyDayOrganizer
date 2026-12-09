@@ -1,0 +1,196 @@
+@using PersonalManagement.Models
+@using PersonalManagement.Services
+@model TaskPageViewModel
+@{
+    ViewData["Title"] = "Tasks";
+    Layout = "_DashboardLayout";
+}
+
+<header class="page-header">
+    <h1>Tasks</h1>
+    <div class="page-actions">
+        <button type="button" class="btn btn-ghost" data-open="focus-hours-dialog">Focus Hours</button>
+        <button type="button" class="btn" data-open="addTaskDialog">Add task</button>
+    </div>
+</header>
+
+<partial name="_TaskChangeFeedback" />
+
+@if (Model.Tasks.Count == 0)
+{
+    <div class="card"><p class="muted">No tasks yet.</p></div>
+}
+else
+{
+    <div class="task-grid" data-progress-url="@Url.Action("Progress")" data-demo="@(DemoClock.IsDemo(Context.Session) ? "true" : "false")">
+        @foreach (var task in Model.Tasks)
+        {
+            var dialogId = $"task-{task.Id}";
+            var titleId = $"{dialogId}-title";
+            var priority = $"priority-{task.Priority.ToLowerInvariant()}";
+
+            <article class="task-card @priority" data-task-progress="@task.Id" role="button" tabindex="0" data-open="@dialogId" aria-haspopup="dialog" aria-controls="@dialogId">
+                <span class="task-card-top">
+                    <span class="task-badge @priority">@task.Priority priority</span>
+                </span>
+                <h2 class="task-card-title">@task.Name</h2>
+                @if (!string.IsNullOrWhiteSpace(task.Note))
+                {
+                    <p class="task-card-note">@task.Note</p>
+                }
+                <div class="task-card-tags">
+                    <span>@Math.Ceiling(task.Duration.TotalMinutes) min</span>
+                    <span>@task.Difficulty</span>
+                    <span data-task-status="@task.Status">@task.Status</span>
+                </div>
+                <div class="task-card-slack">
+                    <div><span>Slack used</span><strong data-slack-used>@(task.SlackUsedPercent)%</strong></div>
+                    <meter min="0" max="100" data-slack-band="@Math.Min(3, task.SlackUsedPercent / 25)" value="@task.SlackUsedPercent" aria-label="Deadline slack used"></meter>
+                </div>
+                <span class="task-card-footer">
+                    <span><span aria-hidden="true">&#9719;</span> Due @task.Deadline.ToString("MMM d, h:mm tt")</span>
+                    <span aria-hidden="true">&rarr;</span>
+                </span>
+            </article>
+
+            <dialog id="@dialogId" class="task-dialog" aria-labelledby="@titleId">
+                <div class="task-dialog-header">
+                    <div>
+                        <span class="task-badge @priority">@task.Priority priority</span>
+                        @if (task.IsDone)
+                        {
+                            <span class="task-badge task-done">Done</span>
+                        }
+                        <h2 id="@titleId">@task.Name</h2>
+                    </div>
+                    <span role="button" tabindex="0" class="dialog-close" data-close="@dialogId" aria-label="Close task details" autofocus>&times;</span>
+                </div>
+
+                <dl class="task-details">
+                    <dt>Deadline</dt><dd>@task.Deadline.ToString("MMM d, yyyy h:mm tt")</dd>
+                    <dt>Duration</dt><dd>@Math.Ceiling(task.Duration.TotalMinutes) min</dd>
+                    <dt>Difficulty</dt><dd>@task.Difficulty</dd>
+                    <dt>Status</dt><dd data-task-status>@task.Status</dd>
+                    @if (!string.IsNullOrWhiteSpace(task.Note))
+                    {
+                        <dt>Note</dt><dd class="task-detail-note">@task.Note</dd>
+                    }
+                </dl>
+
+                <div class="task-actions">
+                    <span class="task-action task-action-delete" role="button" tabindex="0" data-delete-toggle>
+                        <span aria-hidden="true">&#128465;&#65038;</span> Delete
+                    </span>
+                    <a class="task-action task-action-edit" asp-action="Edit" asp-route-id="@task.Id">
+                        <span aria-hidden="true">&#9998;</span> Edit
+                    </a>
+                    @if (!task.IsDone)
+                    {
+                        <form method="post" asp-action="MarkDone" asp-route-id="@task.Id" data-mark-done hidden="@(task.Status == "Done")">
+                            <span class="task-action task-action-done" role="button" tabindex="0" data-submit-task>
+                                <span aria-hidden="true">&#10003;</span> Mark as done
+                            </span>
+                        </form>
+                    }
+                </div>
+
+                <form class="task-delete-confirm" method="post" asp-action="Delete" asp-route-id="@task.Id" hidden>
+                    <p>Delete this task permanently?</p>
+                    <div class="task-actions">
+                        <span class="task-action" role="button" tabindex="0" data-delete-toggle>Cancel</span>
+                        <span class="task-action task-action-delete" role="button" tabindex="0" data-submit-task>
+                            <span aria-hidden="true">&#128465;&#65038;</span> Delete task
+                        </span>
+                    </div>
+                </form>
+            </dialog>
+        }
+    </div>
+}
+
+<dialog id="focus-hours-dialog" class="task-dialog" aria-labelledby="focus-hours-title">
+    <form id="focus-hours-form" data-demo="@(DemoClock.IsDemo(Context.Session) ? "true" : "false")">
+        <h2 id="focus-hours-title">Focus Hours</h2>
+        <p class="muted">Choose when you wake up and when you want to focus. Gabai locks the rest of the day outside your 16-hour window.</p>
+        @{
+            var defaultWorkStart = "08:00";
+            var defaultFocusStart = "10:00";
+        }
+        <label for="focus-work-start">Wake time</label>
+        <select id="focus-work-start" name="workStart">
+            <partial name="_QuarterHours" model="defaultWorkStart" />
+        </select>
+        <label for="focus-start">Focus start</label>
+        <select id="focus-start" name="focusStart">
+            <partial name="_QuarterHours" model="defaultFocusStart" />
+        </select>
+        <dl class="focus-hours-summary">
+            <dt>Workday ends</dt><dd><output id="wake-end" for="focus-work-start"></output></dd>
+            <dt>Focus ends</dt><dd><output id="focus-end" for="focus-start"></output></dd>
+            <dt>Locked time</dt><dd><output id="locked-hours" for="focus-work-start"></output></dd>
+        </dl>
+        <p id="focus-hours-error" role="alert"></p>
+        <div class="dialog-actions">
+            <button type="button" class="btn btn-ghost" data-close="focus-hours-dialog">Cancel</button>
+            <button type="submit" class="btn">Save hours</button>
+        </div>
+    </form>
+</dialog>
+<p id="focus-hours-status" class="task-feedback" role="status" hidden></p>
+<script src="~/js/task-progress.js" asp-append-version="true" defer></script>
+<script src="~/js/focus-hours.js" asp-append-version="true" defer></script>
+
+<dialog id="addTaskDialog" class="task-dialog" aria-labelledby="add-task-title">
+    <form method="post" asp-controller="Task" asp-action="AddTask">
+        <h2 id="add-task-title">Add task</h2>
+
+        <partial name="_TaskFields" for="Input" />
+
+        <div class="dialog-actions">
+            <button type="button" class="btn" data-close="addTaskDialog">Cancel</button>
+            <button type="submit" class="btn">Save</button>
+        </div>
+    </form>
+</dialog>
+
+<script>
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <text>document.getElementById('addTaskDialog').showModal();</text>
+    }
+
+    document.querySelectorAll('[role="button"][tabindex]').forEach(control => {
+        control.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            if (!event.repeat) control.click();
+        });
+    });
+
+    document.querySelectorAll('[data-open]').forEach(trigger => {
+        const panel = document.getElementById(trigger.dataset.open);
+        trigger.addEventListener('click', () => panel.showModal());
+        panel.addEventListener('close', () => trigger.focus());
+    });
+
+    document.querySelectorAll('[data-close]').forEach(control =>
+        control.addEventListener('click', () => document.getElementById(control.dataset.close).close()));
+
+    document.querySelectorAll('[data-submit-task]').forEach(control =>
+        control.addEventListener('click', () => control.closest('form').requestSubmit()));
+
+    document.querySelectorAll('.task-delete-confirm').forEach(form => {
+        const panel = form.closest('dialog');
+        const deleteAction = panel.querySelector('[data-delete-toggle]');
+        const cancelAction = form.querySelector('[data-delete-toggle]');
+        deleteAction.addEventListener('click', () => {
+            form.hidden = false;
+            cancelAction.focus();
+        });
+        cancelAction.addEventListener('click', () => {
+            form.hidden = true;
+            deleteAction.focus();
+        });
+        panel.addEventListener('close', () => { form.hidden = true; });
+    });
+</script>

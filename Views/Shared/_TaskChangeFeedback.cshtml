@@ -1,0 +1,11 @@
+@if (TempData["TaskMessage"] is string message)
+{
+    <p class="task-feedback" role="status">@message</p>
+    <script>
+        if ("BroadcastChannel" in window) {
+            const taskChanges = new BroadcastChannel("gabai.task-changes");
+            taskChanges.postMessage("task-changed");
+            taskChanges.close();
+        }
+    </script>
+}

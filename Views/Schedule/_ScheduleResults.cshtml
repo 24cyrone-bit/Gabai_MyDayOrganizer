@@ -1,0 +1,51 @@
+@model SchedulePageViewModel
+
+@if (Model.Plan.Unscheduled.Count > 0)
+{
+    <div class="schedule-warning" data-warning>
+        <div>
+            <strong>@Model.Plan.Unscheduled.Count @(Model.Plan.Unscheduled.Count == 1 ? "task needs" : "tasks need") attention</strong>
+            <p>@Model.Plan.Unscheduled[0].Task.Name — @Model.Plan.Unscheduled[0].Reason</p>
+        </div>
+        <a href="#schedule-assistant">Review conflicts</a>
+    </div>
+}
+
+<div class="schedule-board" data-simulation-playing="@(Model.SimulationPlaying ? "true" : "false")" data-simulation-clock="@Model.SimulationTime?.ToString("ddd, MMM d ? h:mm tt")">
+    <section class="schedule-panel" id="schedule-timeline" aria-labelledby="schedule-day-title">
+        <partial name="_Timeline" model="Model" />
+    </section>
+    <aside class="schedule-panel" id="schedule-assistant" aria-labelledby="schedule-assistant-title" tabindex="-1">
+        <h2 id="schedule-assistant-title">Bai assistant</h2>
+        @if (Model.Activity is { } activity)
+        {
+            <section class="bai-activity" aria-label="Simulation activity">
+                <h3>Simulation activity</h3>
+                @if (activity.Count == 0)
+                {
+                    <p>Task moves and finishes will appear here as the clock advances.</p>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var entry in activity)
+                        {
+                            <li>
+                                <strong>@entry.Name</strong>
+                                @if (entry.NewStart is DateTime newStart)
+                                {
+                                    <span>Moved from @entry.PreviousStart?.ToString("MMM d, h:mm tt") to @newStart.ToString("MMM d, h:mm tt")</span>
+                                }
+                                else
+                                {
+                                    <span>Finished @entry.At.ToString("MMM d, h:mm tt")</span>
+                                }
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        }
+        <partial name="_NeedsEditing" model="Model" />
+    </aside>
+</div>

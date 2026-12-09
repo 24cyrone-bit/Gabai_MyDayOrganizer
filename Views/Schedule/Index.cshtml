@@ -1,0 +1,43 @@
+@model SchedulePageViewModel
+@{
+    var simulation = Model.SimulationTime.HasValue;
+    ViewData["Title"] = simulation ? "Schedule simulation" : "Schedule";
+    Layout = "_DashboardLayout";
+}
+
+<link rel="stylesheet" href="~/css/schedule.css" asp-append-version="true" />
+
+<header class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <div class="page-actions">
+        @if (simulation)
+        {
+            <a class="btn btn-ghost" asp-controller="Task" asp-action="Index">Demo tasks</a>
+        }
+        else
+        {
+            <a class="btn btn-ghost" asp-controller="Task" asp-action="Index">View tasks</a>
+        }
+    </div>
+</header>
+
+@if (simulation)
+{
+    <section class="schedule-panel simulation-controls" aria-label="Simulation controls">
+        <div>
+            <strong>Demo account</strong>
+            <p>Two real minutes advance two simulated days. The first two simulated hours show replanning, then tasks start running.</p>
+            <output id="simulation-clock">@Model.SimulationTime?.ToString("ddd, MMM d ? h:mm tt")</output>
+        </div>
+        <form class="page-actions" asp-action="Playback" method="post" id="simulation-playback">
+            <button type="button" class="btn" id="simulation-play">@(Model.SimulationPlaying ? "Pause simulation" : "Start simulation")</button>
+            <button type="button" class="btn btn-ghost" id="simulation-reset">Reset clock</button>
+        </form>
+    </section>
+}
+<partial name="_TaskChangeFeedback" />
+<p id="schedule-status" role="status"></p>
+<div id="schedule-content" data-url="@Url.Action("Index", "Schedule")" data-simulation="@(simulation ? "true" : "false")">
+    <partial name="_ScheduleResults" model="Model" />
+</div>
+<script src="~/js/schedule.js" asp-append-version="true" defer></script>

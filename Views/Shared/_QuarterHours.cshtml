@@ -1,0 +1,7 @@
+@model string?
+@for (var minute = 0; minute < 24 * 60; minute += 15)
+{
+    var time = DateTime.Today.AddMinutes(minute);
+    var value = time.ToString("HH:mm");
+    <option value="@value" selected="@(value == Model)">@time.ToString("h:mm tt")</option>
+}

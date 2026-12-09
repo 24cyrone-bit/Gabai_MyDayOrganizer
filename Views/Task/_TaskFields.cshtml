@@ -1,0 +1,37 @@
+@model AddTaskInput
+@{
+    var minimumDeadline = ViewContext.RouteData.Values["action"]?.ToString() == "Edit"
+        ? null
+        : (ViewData["TaskNow"] is DateTime now ? now.Date : DateTime.Today).ToString("yyyy-MM-dd");
+}
+
+<div asp-validation-summary="All" role="alert"></div>
+
+<label asp-for="Name">Task</label>
+<input asp-for="Name" maxlength="100" required />
+
+<label asp-for="Note">Note (optional)</label>
+<textarea asp-for="Note" maxlength="1000" rows="3"></textarea>
+
+<label asp-for="Difficulty">Difficulty</label>
+<select asp-for="Difficulty" asp-items="Html.GetEnumSelectList<TaskDifficulty>()"></select>
+
+<label asp-for="DurationMinutes">Duration (minutes)</label>
+<input asp-for="DurationMinutes" type="number" min="15" max="120" step="15" aria-describedby="duration-limits" required />
+<small id="duration-limits">Maximum: Easy 15 min, Medium 30 min, Hard 60 min, Deep focus 120 min.</small>
+
+<label asp-for="Priority">Priority</label>
+<select asp-for="Priority" asp-items="Html.GetEnumSelectList<TaskPriority>()"></select>
+
+<label asp-for="DeadlineDate">Deadline date</label>
+<input asp-for="DeadlineDate" type="date" min="@minimumDeadline" required />
+
+<label asp-for="DeadlineTime">Deadline time</label>
+<select id="@Html.IdFor(input => input.DeadlineTime)" name="@Html.NameFor(input => input.DeadlineTime)" required>
+    <option value="">Choose a time</option>
+    @for (var slot = 0; slot < 96; slot++)
+    {
+        var time = TimeOnly.MinValue.AddMinutes(slot * 15);
+        <option value="@time.ToString("HH:mm")" selected="@(time == Model.DeadlineTime)">@time.ToString("h:mm tt")</option>
+    }
+</select>
